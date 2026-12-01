@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuaraMurid SD - Cerita Belajar di Kelas!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito (Bulat, Ceria, Mudah Dibaca Anak SD) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js untuk Visualisasi Grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        heading: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        skykid: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                        },
+                        sunshine: {
+                            100: '#fef9c3',
+                            400: '#facc15',
+                            500: '#eab308',
+                        },
+                        mint: {
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            color: #1e293b;
+        }
+        .scale-btn {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .scale-btn:hover {
+            transform: translateY(-2px);
+        }
+        .scale-btn:active {
+            transform: scale(0.95);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(4deg); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        @keyframes popConfetti {
+            0% { transform: scale(0.5) translateY(20px); opacity: 0; }
+            60% { transform: scale(1.1) translateY(-5px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popConfetti 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        /* Print Styles khusus Laporan Resmi Siap Unduh/Cetak */
+        @media print {
+            body {
+                background: #ffffff !important;
+                background-image: none !important;
+            }
+            header, footer, #view-student, #teacher-toolbar, #teacher-subtabs-card, #toast-container, #confirm-modal, #gsheet-modal {
+                display: none !important;
+            }
+            #view-teacher {
+                display: block !important;
+            }
+            #print-report-header {
+                display: block !important;
+            }
+            #print-report-reflections {
+                display: block !important;
+            }
+            #print-report-signature {
+                display: flex !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #7dd3fc;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sunshine-400 selection:text-slate-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/95 backdrop-blur-md border-b-2 border-sky-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+                <!-- Logo & Title -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-sky-400/30 shrink-0 text-xl">
+                        🚀
+                    </div>
+                    <div>
+                        <h1 class="font-heading font-bold text-sky-900 text-lg sm:text-xl leading-tight tracking-wide">SuaraMurid SD</h1>
+                        <p class="text-xs font-semibold text-sky-600">Ceritakan Perasaanmu Belajar di Kelas!</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex bg-sky-100/80 p-1.5 rounded-2xl w-full sm:w-auto border border-sky-200">
+                    <button id="tab-student" onclick="switchTab('student')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all bg-white text-sky-700 shadow-sm cursor-pointer">
+                        <span class="text-base">✏️</span>
+                        <span>Isi Cerita (Murid)</span>
+                    </button>
+                    <button id="tab-teacher" onclick="switchTab('teacher')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all text-sky-700/70 hover:text-sky-900 cursor-pointer">
+                        <span class="text-base">👩‍🏫</span>
+                        <span>Ruang Guru</span>
+                        <span id="badge-count" class="ml-1 px-2 py-0.5 text-xs bg-amber-300 text-amber-950 rounded-full font-extrabold">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Toast / Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border-2 border-rose-100 transform transition-all">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center shrink-0 text-xl">
+                    🗑️
+                </div>
+                <h3 id="modal-title" class="font-heading font-bold text-xl text-slate-900">Hapus Semua Data?</h3>
+            </div>
+            <p id="modal-desc" class="text-sm text-slate-600 mb-6 leading-relaxed font-medium">
+                Apakah Bapak/Ibu Guru yakin ingin menghapus semua data jawaban murid di perangkat ini? Data yang dihapus tidak bisa dikembalikan.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-5 py-2.5 rounded-2xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    Batal
+                </button>
+                <button id="modal-confirm-btn" class="px-5 py-2.5 rounded-2xl text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 shadow-sm transition-colors">
+                    Ya, Hapus Semua
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Google Sheets (Sinkronisasi Lintas Perangkat) -->
+    <div id="gsheet-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border-2 border-emerald-200 my-8">
+            <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shrink-0">
+                        📊
+                    </div>
+                    <div>
+                        <h3 class="font-heading font-bold text-xl text-slate-900">Hubungkan ke Google Sheets</h3>
+                        <p class="text-xs text-slate-500 font-semibold">Gunakan bersama-sama di HP/Chromebook murid & laptop guru</p>
+                    </div>
+                </div>
+                <button onclick="closeGSheetModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-5 text-sm">
+                <!-- Input URL Web App -->
+                <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-2.5">
+                    <label class="block font-extrabold text-emerald-950">
+                        🔗 Tempel URL Web App Google Apps Script:
+                    </label>
+                    <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:border-emerald-500 outline-none text-xs sm:text-sm font-mono bg-white">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span id="gsheet-modal-status" class="text-xs font-bold text-slate-600">Status: Belum terhubung (Mode Lokal)</span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="disconnectGSheet()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 cursor-pointer">Putuskan</button>
+                            <button type="button" onclick="saveGSheetUrl()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm cursor-pointer">Simpan & Hubungkan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panduan Singkat 4 Langkah -->
+                <div class="space-y-2.5">
+                    <h4 class="font-heading font-bold text-slate-800 text-base">Cara Membuat Link Google Sheets (2 Menit):</h4>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                        <li>Buka <strong>Google Sheets</strong> baru di Google Drive Bapak/Ibu Guru.</li>
+                        <li>Klik menu <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>.</li>
+                        <li>Hapus semua kode yang ada, lalu <strong>Salin & Tempel</strong> kode di bawah ini:</li>
+                    </ol>
+
+                    <div class="relative">
+                        <pre id="apps-script-code" class="bg-slate-900 text-emerald-300 p-3.5 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed max-h-44">function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = sheet.getDataRange().getValues();
+  var result = [];
+  for (var i = 1; i &lt; data.length; i++) {
+    if (data[i][0]) {
+      try { result.push(JSON.parse(data[i][0])); } catch(err) {}
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['JSON_DATA', 'Waktu', 'Nama Sekolah', 'Nama', 'Kelas', 'Pelajaran', 'Guru', 'Skor', 'Persentase', 'Disukai', 'Saran']);
+  }
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([e.postData.contents, d.timestamp, d.schoolName || '-', d.name, d.className, d.subject, d.teacher, d.totalScore, d.percentage + '%', d.reflections.liked, d.reflections.suggestion]);
+  return ContentService.createTextOutput(JSON.stringify({status: 'ok'})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                        <button type="button" onclick="copyAppsScript()" class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold backdrop-blur-xs cursor-pointer">
+                            📋 Salin Kode
+                        </button>
+                    </div>
+
+                    <ol start="4" class="list-decimal list-inside space-y-1 text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                        <li>Klik <strong>Terapkan (Deploy) &rarr; Deployment baru &rarr; Aplikasi web</strong>.</li>
+                        <li>Pada bagian <em>Yang memiliki akses</em> pilih <strong>Siapa saja (Anyone)</strong>, klik <strong>Terapkan</strong>, lalu salin URL-nya ke kotak hijau di atas.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: HALAMAN PENGISIAN ANGKET (ANAK SD)                -->
+        <!-- ========================================================= -->
+        <section id="view-student" class="space-y-6">
+            
+            <!-- Intro Banner Ceria -->
+            <div class="bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-b-4 border-sky-700 relative overflow-hidden">
+                <div class="relative z-10 flex flex-col sm:flex-row items-center gap-5">
+                    <div class="text-5xl sm:text-6xl animate-float shrink-0 select-none">
+                        🌟
+                    </div>
+                    <div class="text-center sm:text-left">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-amber-950 text-xs font-extrabold shadow-sm">
+                                🔒 Rahasia & Tidak Memengaruhi Nilai Rapor!
+                            </span>
+                            <span id="student-sync-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/25 border border-emerald-200/50 text-white text-xs font-bold">
+                                ☁️ Terhubung ke Google Sheets Guru
+                            </span>
+                        </div>
+                        <h2 class="font-heading text-2xl sm:text-3xl font-bold tracking-wide mb-1.5">
+                            Halo! Bagaimana Belajarmu Hari Ini?
+                        </h2>
+                        <p class="text-sky-100 text-sm sm:text-base font-medium leading-relaxed">
+                            Yuk, beri tahu Bapak/Ibu Guru perasaanmu saat belajar di kelas! Pilih wajah senyum yang paling pas dengan perasaanmu ya! 😊
+                        </p>
+                    </div>
+                </div>
+                <!-- Decorative shapes -->
+                <div class="absolute -right-8 -bottom-10 w-40 h-40 bg-white/10 rounded-full"></div>
+                <div class="absolute right-24 -top-8 w-24 h-24 bg-yellow-300/20 rounded-full"></div>
+            </div>
+
+            <!-- Form Container -->
+            <form id="survey-form" onsubmit="handleSurveySubmit(event)" class="space-y-6" novalidate>
+                
+                <!-- Card Identitas Sederhana Anak SD -->
+                <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border-2 border-sky-200/80 space-y-5">
+                    <div class="flex items-center gap-3 pb-3.5 border-b-2 border-sky-100">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shrink-0">
+                            🎒
+                        </div>
+                        <div>
+                            <h3 class="font-heading font-bold text-slate-800 text-lg sm:text-xl leading-tight">Kenalan Dulu Yuk!</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 font-medium">Isi data sekolah, nama guru, kelas, dan pelajaran hari ini</p>
+                        </div>
+                    </div>
+
+                    <!-- Nama Sekolah, Nama Panggilan & Nama Guru (Grid Rapi & Sejajar) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                                Nama Sekolah <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="input-school" required placeholder="Contoh: SDN 01 Merdeka" class="w-full h-12 px-4 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/20 outline-none text-sm sm:text-base font-semibold transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                                Nama Panggilan <span class="text-slate-400 font-normal text-xs">(opsional)</span>
+                            </label>
+                            <input type="text" id="input-name" placeholder="Contoh: Budi / Rahasia" class="w-full h-12 px-4 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/20 outline-none text-sm sm:text-base font-semibold transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                                Nama Ibu / Bapak Guru <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="input-teacher" required placeholder="Contoh: Ibu Ani / Pak Budi" class="w-full h-12 px-4 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/20 outline-none text-sm sm:text-base font-semibold transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Kelas 1 - 6 SD (Tombol Besar) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">
+                            Kamu Kelas Berapa? <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="hidden" id="input-class" required>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5" id="class-buttons-grid">
+                            <!-- Rendered via JS: Kelas 1 SD - Kelas 6 SD -->
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Mata Pelajaran (Tombol Cepat + Input) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">
+                            Pelajaran Apa? <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex flex-wrap gap-2 mb-3" id="subject-chips">
+                            <!-- Rendered via JS -->
+                        </div>
+                        <input type="text" id="input-subject" required placeholder="Klik tombol pelajaran di atas atau ketik nama pelajaran..." class="w-full h-12 px-4 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/20 outline-none text-sm sm:text-base font-semibold transition-all">
+                    </div>
+                </div>
+
+                <!-- Sticky Progress Bar Bintang -->
+                <div class="sticky top-[74px] sm:top-[72px] z-20 bg-white/95 backdrop-blur-md py-3 px-4 sm:px-5 rounded-2xl border-2 border-amber-300 shadow-md flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-2 text-sm sm:text-base font-extrabold text-slate-700 shrink-0">
+                        <span class="text-lg">⭐</span>
+                        <span>Bintang Terkumpul:</span>
+                        <span id="progress-text" class="text-sky-600">0 / 10</span>
+                    </div>
+                    <div class="flex-1 max-w-xs bg-slate-100 h-3.5 rounded-full overflow-hidden border border-slate-200">
+                        <div id="progress-bar" class="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-full w-0 transition-all duration-300 rounded-full"></div>
+                    </div>
+                </div>
+
+                <!-- Bagian A: 10 Pernyataan Skala Ramah Anak SD (Rendered via JS) -->
+                <div id="questions-container" class="space-y-6"></div>
+
+                <!-- Bagian B: Cerita Singkat Anak SD (Refleksi dengan Stiker Kata Cepat) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border-2 border-orange-200 space-y-5">
+                    <div class="flex items-center gap-3 pb-3 border-b-2 border-orange-100">
+                        <div class="w-10 h-10 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl shrink-0">
+                            💬
+                        </div>
+                        <div>
+                            <h3 class="font-heading font-bold text-slate-800 text-lg sm:text-xl">Yuk Bercerita Singkat!</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 font-medium">Klik stiker kata di bawah atau ketik ceritamu sendiri ya!</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- Refleksi 1 -->
+                        <div>
+                            <label class="block text-base font-bold text-slate-800 mb-2">
+                                1. Kegiatan apa yang paling kamu suka saat belajar?
+                            </label>
+                            <!-- Stiker Kata Cepat -->
+                            <div class="flex flex-wrap gap-2 mb-2.5">
+                                <button type="button" onclick="addSticker('ref-1', '🎮 Main Game / Kuis')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🎮 Main Game / Kuis</button>
+                                <button type="button" onclick="addSticker('ref-1', '🎬 Nonton Video')" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🎬 Nonton Video</button>
+                                <button type="button" onclick="addSticker('ref-1', '🤝 Kerja Kelompok')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🤝 Kerja Kelompok</button>
+                                <button type="button" onclick="addSticker('ref-1', '🎨 Menggambar / Praktik')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🎨 Menggambar / Praktik</button>
+                                <button type="button" onclick="addSticker('ref-1', '🎵 Bernyanyi Bersama')" class="px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🎵 Bernyanyi Bersama</button>
+                            </div>
+                            <textarea id="ref-1" rows="2" placeholder="Klik pilihan di atas atau tulis di sini..." class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-orange-400 focus:ring-4 focus:ring-orange-400/20 outline-none text-base font-medium transition-all resize-y"></textarea>
+                        </div>
+
+                        <!-- Refleksi 2 -->
+                        <div>
+                            <label class="block text-base font-bold text-slate-800 mb-2">
+                                2. Apa pesan atau harapanmu untuk Ibu/Bapak Guru supaya belajar makin seru?
+                            </label>
+                            <div class="flex flex-wrap gap-2 mb-2.5">
+                                <button type="button" onclick="addSticker('ref-2', '🌟 Sering main kuis seru')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🌟 Sering main kuis seru</button>
+                                <button type="button" onclick="addSticker('ref-2', '🌳 Belajar di luar kelas')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">🌳 Belajar di luar kelas</button>
+                                <button type="button" onclick="addSticker('ref-2', '❤️ Terima kasih Ibu/Bapak Guru!')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">❤️ Terima kasih Ibu/Bapak Guru!</button>
+                            </div>
+                            <textarea id="ref-2" rows="2" placeholder="Tulis pesanmu untuk Ibu/Bapak Guru di sini..." class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-orange-400 focus:ring-4 focus:ring-orange-400/20 outline-none text-base font-medium transition-all resize-y"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button Besar & Ceria -->
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p class="text-sm font-bold text-slate-600 text-center sm:text-left">
+                        Sudah pilih semua <span class="text-sky-600">10 wajah senyum</span> di atas? Yuk kirim! 👇
+                    </p>
+                    <button type="submit" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-heading font-bold text-lg shadow-lg shadow-emerald-500/30 border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1 flex items-center justify-center gap-2.5 transition-all cursor-pointer">
+                        <span>🚀 Kirim Ceritaku!</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Layar Apresiasi Anak SD (Hidden initially) -->
+            <div id="thank-you-screen" class="hidden bg-white rounded-3xl p-6 sm:p-10 shadow-lg border-4 border-amber-300 text-center max-w-2xl mx-auto animate-pop">
+                <div class="text-6xl sm:text-7xl mb-3 select-none animate-bounce">
+                    🏆🎉
+                </div>
+                <span class="inline-block px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs sm:text-sm mb-3">
+                    LENCANA MURID HEBAT DIRAIH!
+                </span>
+                <h2 class="font-heading text-2xl sm:text-4xl font-bold text-sky-900 mb-2">
+                    Hebat! Terima Kasih Sudah Bercerita!
+                </h2>
+                <p class="text-slate-600 text-base font-medium mb-6 max-w-md mx-auto">
+                    Jawabanmu sudah diterima oleh Ibu/Bapak Guru. Terus semangat belajar dan raih cita-citamu ya! 🌟
+                </p>
+
+                <!-- Ringkasan Bintang Murid -->
+                <div class="bg-sky-50/80 rounded-2xl p-5 border-2 border-sky-100 mb-6 text-left">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-sky-200/70">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-500">Kartu Bintang Belajar</span>
+                            <h4 id="summary-student-info" class="font-bold text-slate-800 text-base">Kelas - Mata Pelajaran</h4>
+                        </div>
+                        <div>
+                            <span id="summary-badge" class="inline-block px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                                🤩 Senang Banget!
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-white p-3.5 rounded-2xl border border-sky-100 text-center">
+                            <p class="text-xs font-bold text-slate-500">Total Bintang</p>
+                            <p class="font-heading text-2xl sm:text-3xl font-bold text-amber-500">⭐ <span id="summary-score">0</span> <span class="text-sm font-normal text-slate-400">/ 40</span></p>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-2xl border border-sky-100 text-center">
+                            <p class="text-xs font-bold text-slate-500">Tingkat Semangat</p>
+                            <p class="font-heading text-2xl sm:text-3xl font-bold text-emerald-600"><span id="summary-percent">0</span>%</p>
+                        </div>
+                    </div>
+
+                    <div id="summary-aspects" class="space-y-2.5 text-xs sm:text-sm"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button onclick="resetStudentForm()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-heading font-bold text-base shadow-md border-b-4 border-sky-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <span>✏️ Isi Lagi (Teman Berikutnya)</span>
+                    </button>
+                    <button onclick="switchTab('teacher')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <span>👩‍🏫 Lihat Ruang Guru</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: DASHBOARD HASIL & ANALISIS (RUANG GURU SD)        -->
+        <!-- ========================================================= -->
+        <section id="view-teacher" class="hidden space-y-6">
+
+            <!-- KOP LAPORAN RESMI (Hanya Muncul Saat Dicetak / Unduh PDF) -->
+            <div id="print-report-header" class="hidden border-b-2 border-slate-800 pb-4 mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-widest text-slate-500">Laporan Evaluasi Pembelajaran Sekolah Dasar</p>
+                        <h1 class="font-heading text-2xl font-bold text-slate-900 mt-0.5">LAPORAN HASIL ANGKET KEPUASAN & SEMANGAT BELAJAR MURID</h1>
+                    </div>
+                    <div class="text-right text-xs text-slate-600">
+                        <p class="font-bold">Tanggal Cetak:</p>
+                        <p id="print-date-text">-</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-3 border-t border-slate-200 text-xs">
+                    <div><span class="text-slate-500">Sekolah:</span> <strong id="print-meta-school" class="text-slate-900">-</strong></div>
+                    <div><span class="text-slate-500">Nama Guru:</span> <strong id="print-meta-teacher" class="text-slate-900">-</strong></div>
+                    <div><span class="text-slate-500">Kelas:</span> <strong id="print-meta-class" class="text-slate-900">-</strong></div>
+                    <div><span class="text-slate-500">Mata Pelajaran:</span> <strong id="print-meta-subject" class="text-slate-900">-</strong></div>
+                </div>
+            </div>
+            
+            <!-- Toolbar Aksi Guru -->
+            <div id="teacher-toolbar" class="bg-white rounded-3xl p-5 border-2 border-sky-200 shadow-sm space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-heading text-xl sm:text-2xl font-bold text-slate-900">Ruang Guru: Rekap Suara Murid SD</h2>
+                            <span id="teacher-sync-status" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
+                                💾 Penyimpanan Lokal
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Pantau keceriaan kelas, sinkronkan Google Sheets, dan unduh laporan evaluasi</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openGSheetModal()" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200 flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <span>📊 Google Sheets</span>
+                        </button>
+                        <button id="btn-sync-now" onclick="syncFromGSheet(true)" class="hidden px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-500 text-white hover:bg-sky-600 shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <span>🔄 Tarik Data Cloud</span>
+                        </button>
+                        <button onclick="downloadStandaloneReport()" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <span>📄 Unduh Laporan</span>
+                        </button>
+                        <button onclick="printReportPDF()" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-800 text-white hover:bg-slate-900 shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <span>🖨️ Cetak / PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Baris Aksi Sekunder & Filter Kelas -->
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <label for="filter-class" class="text-xs font-extrabold text-slate-500 uppercase">Filter Kelas:</label>
+                        <select id="filter-class" onchange="renderDashboard()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 outline-none focus:border-sky-400">
+                            <option value="ALL">Semua Kelas SD</option>
+                            <option value="Kelas 1 SD">Kelas 1 SD</option>
+                            <option value="Kelas 2 SD">Kelas 2 SD</option>
+                            <option value="Kelas 3 SD">Kelas 3 SD</option>
+                            <option value="Kelas 4 SD">Kelas 4 SD</option>
+                            <option value="Kelas 5 SD">Kelas 5 SD</option>
+                            <option value="Kelas 6 SD">Kelas 6 SD</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="loadDemoData()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition-colors cursor-pointer">
+                            ✨ Isi Data Contoh
+                        </button>
+                        <button onclick="exportToCSV()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer">
+                            📥 Ekspor CSV
+                        </button>
+                        <button onclick="confirmClearData()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">
+                            🗑️ Hapus Lokal
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State jika belum ada data -->
+            <div id="dashboard-empty" class="hidden bg-white rounded-3xl p-10 border-2 border-sky-100 text-center">
+                <div class="text-5xl mb-3">📭</div>
+                <h3 class="font-heading font-bold text-xl text-slate-900 mb-1">Belum Ada Cerita dari Murid</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mb-6 font-medium">
+                    Ajak anak-anak mengisi angket di tab "Isi Cerita (Murid)" atau klik tombol simulasi di bawah untuk melihat contoh hasilnya.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="loadDemoData()" class="px-6 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-sm transition-all cursor-pointer">
+                        ✨ Isi Data Contoh SD (5 Murid)
+                    </button>
+                    <button onclick="switchTab('student')" class="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-all cursor-pointer">
+                        Ke Halaman Murid
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Content (KPIs, Charts, Tables) -->
+            <div id="dashboard-content" class="space-y-6">
+                
+                <!-- 4 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-3xl p-5 border-2 border-sky-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Jumlah Murid</span>
+                            <span class="text-2xl">👧👦</span>
+                        </div>
+                        <div class="font-heading text-3xl font-bold text-slate-900" id="kpi-total">0</div>
+                        <p class="text-xs text-slate-500 font-semibold mt-1">Murid telah bercerita</p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-5 border-2 border-amber-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Rata-rata Bintang</span>
+                            <span class="text-2xl">⭐</span>
+                        </div>
+                        <div class="font-heading text-3xl font-bold text-amber-500">
+                            <span id="kpi-avg-score">0.0</span> <span class="text-sm font-normal text-slate-400">/ 40</span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-semibold mt-1">Dari 10 pertanyaan anak</p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-5 border-2 border-emerald-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Keceriaan Belajar</span>
+                            <span class="text-2xl">🚀</span>
+                        </div>
+                        <div class="font-heading text-3xl font-bold text-emerald-600" id="kpi-percent">0%</div>
+                        <p class="text-xs text-slate-500 font-semibold mt-1">Indeks semangat belajar</p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-5 border-2 border-purple-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Suasana Kelas</span>
+                            <span class="text-2xl">🌈</span>
+                        </div>
+                        <div id="kpi-category-badge" class="inline-block px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-800 mb-1">
+                            Sangat Senang
+                        </div>
+                        <p id="kpi-category-desc" class="text-xs text-slate-500 font-semibold mt-0.5">Sangat Senang & Bersemangat</p>
+                    </div>
+                </div>
+
+                <!-- Charts & Aspect Breakdown -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border-2 border-sky-100 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-heading font-bold text-slate-900 text-lg">Grafik Skor per Aspek Belajar</h3>
+                                <p class="text-xs text-slate-500 font-medium">Skala maksimal tiap aspek adalah 4.00</p>
+                            </div>
+                        </div>
+                        <div class="relative flex-1 min-h-[250px] w-full">
+                            <canvas id="aspectsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border-2 border-sky-100 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-heading font-bold text-slate-900 text-lg mb-1">Rincian 4 Aspek SD</h3>
+                            <p class="text-xs text-slate-500 font-medium mb-4">Aspek yang paling disukai anak-anak</p>
+                            <div id="aspect-progress-list" class="space-y-4"></div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-slate-100 bg-sky-50/70 p-3.5 rounded-2xl">
+                            <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                                <strong class="text-sky-900">Kategori Hasil:</strong><br>
+                                • 81–100%: 🤩 Sangat Senang & Bersemangat<br>
+                                • 61–80%: 🙂 Senang & Termotivasi<br>
+                                • 41–60%: 😐 Cukup Senang (Perlu variasi permainan)<br>
+                                • ≤ 40%: ☹️ Kurang Senang (Perlu pendekatan khusus)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-Tabs untuk Daftar Murid & Cerita Singkat -->
+                <div id="teacher-subtabs-card" class="bg-white rounded-3xl border-2 border-sky-100 shadow-sm overflow-hidden">
+                    <div class="border-b border-slate-200 px-5 pt-4 flex flex-wrap items-center justify-between gap-3 bg-sky-50/40">
+                        <div class="flex gap-5">
+                            <button id="subtab-btn-responses" onclick="switchSubTab('responses')" class="pb-3 text-sm font-extrabold border-b-2 border-sky-600 text-sky-700 transition-colors flex items-center gap-2 cursor-pointer">
+                                <span>📋 Daftar Jawaban Murid</span>
+                            </button>
+                            <button id="subtab-btn-reflections" onclick="switchSubTab('reflections')" class="pb-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-2 cursor-pointer">
+                                <span>💬 Cerita & Pesan Anak</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sub-Tab 1: Tabel Responden -->
+                    <div id="subtab-responses" class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">No</th>
+                                    <th class="py-3.5 px-4">Nama Murid</th>
+                                    <th class="py-3.5 px-4">Kelas</th>
+                                    <th class="py-3.5 px-4">Pelajaran & Guru</th>
+                                    <th class="py-3.5 px-4 text-center">Bintang (40)</th>
+                                    <th class="py-3.5 px-4 text-center">Persentase</th>
+                                    <th class="py-3.5 px-4">Perasaan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="responses-table-body" class="divide-y divide-slate-100 text-sm font-medium"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Sub-Tab 2: Kartu Refleksi Murid -->
+                    <div id="subtab-reflections" class="hidden p-5 sm:p-6 bg-sky-50/30">
+                        <div id="reflections-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Cerita & Tanda Tangan (Muncul Saat Cetak / PDF) -->
+                <div id="print-report-reflections" class="hidden bg-white rounded-2xl p-5 border border-slate-300 space-y-3">
+                    <h3 class="font-heading font-bold text-base text-slate-900 border-b border-slate-200 pb-2">Ringkasan Suara & Harapan Murid</h3>
+                    <div id="print-reflections-list" class="space-y-2 text-xs text-slate-700"></div>
+                </div>
+
+                <div id="print-report-signature" class="hidden justify-end pt-8 pr-6 text-xs text-slate-800">
+                    <div class="text-center w-56">
+                        <p id="print-sig-date">Mengetahui,</p>
+                        <p class="font-bold">Guru Kelas / Mata Pelajaran</p>
+                        <div class="h-16"></div>
+                        <p id="print-sig-name" class="font-bold underline">( ........................................ )</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white/80 border-t border-sky-200 py-5 mt-12">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center text-xs font-bold text-sky-700/70">
+            SuaraMurid SD &bull; Belajar Ceria, Hati Gembira, Prestasi Meningkat! 🌟
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC (EDISI ANAK SD - 10 PERTANYAAN)          -->
+    <!-- ========================================================= -->
+    <script>
+        // 1. DATA 10 PERTANYAAN RAMAH ANAK SD (4 ASPEK)
+        const ASPECTS = [
+            {
+                id: 'aspek1',
+                title: '1. Suasana Kelas yang Seru',
+                shortTitle: 'Suasana Seru',
+                emoji: '🏫',
+                color: '#0ea5e9', // Sky Blue
+                bgClass: 'bg-sky-100 text-sky-700',
+                questions: [
+                    { id: 'q1', text: 'Aku merasa senang dan nyaman saat belajar di dalam kelas.' },
+                    { id: 'q2', text: 'Aku berani bertanya atau menjawab pertanyaan tanpa takut ditertawakan.' },
+                    { id: 'q3', text: 'Ibu/Bapak Guru bersikap ramah dan sayang kepada semua murid.' }
+                ]
+            },
+            {
+                id: 'aspek2',
+                title: '2. Cara Mengajar yang Mudah',
+                shortTitle: 'Mudah Dimengerti',
+                emoji: '💡',
+                color: '#f59e0b', // Amber/Yellow
+                bgClass: 'bg-amber-100 text-amber-700',
+                questions: [
+                    { id: 'q4', text: 'Penjelasan dari Ibu/Bapak Guru mudah sekali aku mengerti.' },
+                    { id: 'q5', text: 'Contoh yang diberikan guru membantu aku memahami pelajaran.' }
+                ]
+            },
+            {
+                id: 'aspek3',
+                title: '3. Belajar Sambil Bermain & Praktik',
+                shortTitle: 'Bermain & Praktik',
+                emoji: '🎨',
+                color: '#8b5cf6', // Purple
+                bgClass: 'bg-purple-100 text-purple-700',
+                questions: [
+                    { id: 'q6', text: 'Belajar di kelas seru karena ada permainan, lagu, video, atau gambar menarik.' },
+                    { id: 'q7', text: 'Aku suka saat diajak berdiskusi, praktik, atau mengerjakan tugas bersama teman.' },
+                    { id: 'q8', text: 'Tugas yang diberikan seru dan bisa aku kerjakan dengan baik.' }
+                ]
+            },
+            {
+                id: 'aspek4',
+                title: '4. Semangat & Pujian Guru',
+                shortTitle: 'Semangat & Pujian',
+                emoji: '🌟',
+                color: '#10b981', // Emerald
+                bgClass: 'bg-emerald-100 text-emerald-700',
+                questions: [
+                    { id: 'q9', text: 'Ibu/Bapak Guru memuji atau memberi semangat saat aku berusaha mengerjakan tugas.' },
+                    { id: 'q10', text: 'Setelah belajar pelajaran ini, aku jadi makin semangat dan ingin tahu lebih banyak!' }
+                ]
+            }
+        ];
+
+        // Skala 4 Pilihan Ramah Anak SD
+        const LIKERT_OPTIONS = [
+            { value: 4, label: 'Sangat Senang / Setuju Banget!', emoji: '🤩', activeClass: 'bg-emerald-500 text-white border-emerald-600 shadow-md shadow-emerald-500/30 ring-4 ring-emerald-400/30' },
+            { value: 3, label: 'Senang / Setuju', emoji: '🙂', activeClass: 'bg-sky-500 text-white border-sky-600 shadow-md shadow-sky-500/30 ring-4 ring-sky-400/30' },
+            { value: 2, label: 'Biasa Saja / Kurang Setuju', emoji: '😐', activeClass: 'bg-amber-400 text-slate-900 border-amber-500 shadow-md shadow-amber-400/30 ring-4 ring-amber-300/40' },
+            { value: 1, label: 'Tidak Senang / Tidak Setuju', emoji: '☹️', activeClass: 'bg-rose-500 text-white border-rose-600 shadow-md shadow-rose-500/30 ring-4 ring-rose-400/30' }
+        ];
+
+        const SD_CLASSES = ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'];
+        const SD_SUBJECTS = [
+            { name: 'Matematika', emoji: '🔢' },
+            { name: 'Bahasa Indonesia', emoji: '📖' },
+            { name: 'IPAS', emoji: '🌱' },
+            { name: 'PJOK', emoji: '⚽' },
+            { name: 'Seni Budaya', emoji: '🎨' },
+            { name: 'Pendidikan Pancasila', emoji: '🇮🇩' }
+        ];
+
+        const STORAGE_KEY = 'suaramurid_sd_responses_v1';
+        const GSHEET_URL_KEY = 'suaramurid_sd_gsheet_url_v1';
+        const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbxwx71FwllZR5v1C4SzqL-I6dRBawfDE6p3rBsLFmCSt5PynehSsLBQwgHvDzQa_2FBnw/exec';
+        let currentAnswers = {}; // { q1: 4, ..., q10: 4 }
+        let chartInstance = null;
+
+        // 2. INISIALISASI HALAMAN
+        document.addEventListener('DOMContentLoaded', () => {
+            // Cek apakah ada parameter ?gsheet= di URL, jika tidak gunakan URL default yang sudah tertanam
+            const urlParams = new URLSearchParams(window.location.search);
+            const sharedGSheetUrl = urlParams.get('gsheet');
+            if (sharedGSheetUrl && sharedGSheetUrl.startsWith('https://script.google.com/')) {
+                localStorage.setItem(GSHEET_URL_KEY, sharedGSheetUrl.trim());
+            } else if (!localStorage.getItem(GSHEET_URL_KEY) && DEFAULT_GSHEET_URL) {
+                localStorage.setItem(GSHEET_URL_KEY, DEFAULT_GSHEET_URL);
+            }
+
+            renderIdentitySelectors();
+            renderQuestions();
+            updateGSheetUI();
+            updateBadgeCount();
+            lucide.createIcons();
+
+            // Otomatis tarik data terbaru dari Google Sheets jika terhubung
+            if (getGSheetUrl()) {
+                syncFromGSheet(false);
+            }
+        });
+
+        // Render Tombol Kelas 1-6 SD & Pilihan Pelajaran Cepat
+        function renderIdentitySelectors() {
+            const classGrid = document.getElementById('class-buttons-grid');
+            classGrid.innerHTML = SD_CLASSES.map(cls => `
+                <button type="button" onclick="selectClass('${cls}')" data-cls="${cls}"
+                    class="class-btn py-2.5 px-2 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700 font-bold text-xs sm:text-sm transition-all cursor-pointer">
+                    ${cls}
+                </button>
+            `).join('');
+
+            const subjectChips = document.getElementById('subject-chips');
+            subjectChips.innerHTML = SD_SUBJECTS.map(sub => `
+                <button type="button" onclick="selectSubject('${sub.name}')"
+                    class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                    ${sub.emoji} ${sub.name}
+                </button>
+            `).join('');
+        }
+
+        function selectClass(cls) {
+            document.getElementById('input-class').value = cls;
+            document.querySelectorAll('.class-btn').forEach(btn => {
+                if (btn.getAttribute('data-cls') === cls) {
+                    btn.className = 'class-btn py-2.5 px-2 rounded-2xl border-2 border-sky-500 bg-sky-500 text-white font-extrabold text-xs sm:text-sm shadow-sm transition-all cursor-pointer';
+                } else {
+                    btn.className = 'class-btn py-2.5 px-2 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700 font-bold text-xs sm:text-sm transition-all cursor-pointer';
+                }
+            });
+        }
+
+        function selectSubject(subName) {
+            document.getElementById('input-subject').value = subName;
+        }
+
+        // Fungsi Stiker Kata Cepat untuk Refleksi Anak
+        function addSticker(textareaId, text) {
+            const el = document.getElementById(textareaId);
+            const current = el.value.trim();
+            if (!current) {
+                el.value = text;
+            } else if (!current.includes(text)) {
+                el.value = current + ', ' + text;
+            }
+            el.focus();
+        }
+
+        // 3. RENDER 10 PERTANYAAN SKALA RAMAH ANAK
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            let questionNumber = 1;
+
+            ASPECTS.forEach((aspect) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-3xl p-5 sm:p-7 shadow-sm border-2 border-sky-200/80 space-y-5';
+                
+                let questionsHTML = '';
+                aspect.questions.forEach((q) => {
+                    const num = questionNumber++;
+                    questionsHTML += `
+                        <div id="wrapper-${q.id}" class="p-4 sm:p-5 rounded-2xl bg-sky-50/50 border-2 border-sky-100 transition-colors">
+                            <div class="flex items-start gap-3 mb-4">
+                                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-300 text-amber-950 text-sm font-extrabold shrink-0 mt-0.5 shadow-xs">${num}</span>
+                                <p class="text-base sm:text-lg font-bold text-slate-800 leading-snug">
+                                    ${q.text}
+                                </p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                ${LIKERT_OPTIONS.map(opt => `
+                                    <button type="button" 
+                                        onclick="selectOption('${q.id}', ${opt.value})"
+                                        data-qid="${q.id}" 
+                                        data-val="${opt.value}"
+                                        class="scale-btn min-h-[56px] sm:min-h-[92px] flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-2 py-3 px-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-bold cursor-pointer">
+                                        <span class="text-3xl leading-none select-none shrink-0">${opt.emoji}</span>
+                                        <span class="text-left sm:text-center leading-tight">${opt.label}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 pb-3.5 border-b-2 border-slate-100">
+                        <div class="w-11 h-11 rounded-2xl ${aspect.bgClass} flex items-center justify-center text-2xl shrink-0">
+                            ${aspect.emoji}
+                        </div>
+                        <h3 class="font-heading font-bold text-slate-800 text-lg sm:text-xl leading-tight">${aspect.title}</h3>
+                    </div>
+                    <div class="space-y-4">
+                        ${questionsHTML}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 4. INTERAKSI PEMILIHAN SKALA
+        function selectOption(qId, value) {
+            currentAnswers[qId] = value;
+
+            const buttons = document.querySelectorAll(`button[data-qid="${qId}"]`);
+            buttons.forEach(btn => {
+                const btnVal = parseInt(btn.getAttribute('data-val'));
+                const optConfig = LIKERT_OPTIONS.find(o => o.value === btnVal);
+                
+                btn.className = 'scale-btn min-h-[56px] sm:min-h-[92px] flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-2 py-3 px-4 rounded-2xl border-2 text-sm font-bold cursor-pointer ';
+                
+                if (btnVal === value) {
+                    btn.className += optConfig.activeClass;
+                } else {
+                    btn.className += 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50';
+                }
+            });
+
+            const wrapper = document.getElementById(`wrapper-${qId}`);
+            wrapper.classList.remove('border-rose-400', 'bg-rose-50/60');
+            wrapper.classList.add('border-sky-100', 'bg-sky-50/50');
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const answeredCount = Object.keys(currentAnswers).length;
+            const totalQuestions = 10;
+            const percent = Math.round((answeredCount / totalQuestions) * 100);
+
+            document.getElementById('progress-text').textContent = `${answeredCount} / ${totalQuestions}`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        // 5. KATEGORI PENILAIAN ANAK SD
+        function getCategoryInfo(percentage) {
+            if (percentage >= 81) {
+                return {
+                    label: '🤩 Sangat Senang',
+                    fullLabel: '🤩 Sangat Senang & Bersemangat!',
+                    badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                };
+            } else if (percentage >= 61) {
+                return {
+                    label: '🙂 Senang',
+                    fullLabel: '🙂 Senang & Termotivasi',
+                    badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200'
+                };
+            } else if (percentage >= 41) {
+                return {
+                    label: '😐 Cukup Senang',
+                    fullLabel: '😐 Cukup Senang (Perlu Variasi)',
+                    badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200'
+                };
+            } else {
+                return {
+                    label: '☹️ Kurang Senang',
+                    fullLabel: '☹️ Kurang Senang (Perlu Perhatian)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200'
+                };
+            }
+        }
+
+        // 6. SUBMIT FORM ANGKET SD (SKOR MAKSIMAL 40)
+        function handleSurveySubmit(e) {
+            e.preventDefault();
+
+            const schoolName = document.getElementById('input-school').value.trim();
+            const studentName = document.getElementById('input-name').value.trim() || 'Murid Hebat (Rahasia)';
+            const studentClass = document.getElementById('input-class').value.trim();
+            const subject = document.getElementById('input-subject').value.trim();
+            const teacher = document.getElementById('input-teacher').value.trim();
+
+            if (!schoolName) {
+                showToast('Tulis nama sekolahmu dulu ya! 🏫', 'error');
+                document.getElementById('input-school').focus();
+                return;
+            }
+            if (!teacher) {
+                showToast('Tulis nama Ibu atau Bapak Guru dulu ya! 😊', 'error');
+                document.getElementById('input-teacher').focus();
+                return;
+            }
+            if (!studentClass) {
+                showToast('Pilih kamu kelas berapa dulu ya! (Kelas 1 - 6 SD)', 'error');
+                document.getElementById('class-buttons-grid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            if (!subject) {
+                showToast('Pilih atau tulis nama pelajarannya dulu ya! 📖', 'error');
+                document.getElementById('input-subject').focus();
+                return;
+            }
+
+            // Validasi 10 soal
+            let firstMissingId = null;
+            for (let i = 1; i <= 10; i++) {
+                const qId = `q${i}`;
+                if (!currentAnswers[qId]) {
+                    if (!firstMissingId) firstMissingId = qId;
+                    const wrapper = document.getElementById(`wrapper-${qId}`);
+                    wrapper.classList.remove('border-sky-100', 'bg-sky-50/50');
+                    wrapper.classList.add('border-rose-400', 'bg-rose-50/60');
+                }
+            }
+
+            if (firstMissingId) {
+                showToast('Masih ada bintang yang belum dipilih! Yuk pilih wajah senyumnya dulu 😊', 'error');
+                document.getElementById(`wrapper-${firstMissingId}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            // Hitung skor total (Maksimal 10 soal x 4 = 40) & per aspek
+            const totalScore = Object.values(currentAnswers).reduce((sum, val) => sum + val, 0);
+            const percentage = Math.round((totalScore / 40) * 100);
+
+            const aspectScores = {
+                aspek1: (currentAnswers.q1 + currentAnswers.q2 + currentAnswers.q3) / 3,
+                aspek2: (currentAnswers.q4 + currentAnswers.q5) / 2,
+                aspek3: (currentAnswers.q6 + currentAnswers.q7 + currentAnswers.q8) / 3,
+                aspek4: (currentAnswers.q9 + currentAnswers.q10) / 2,
+            };
+
+            const newEntry = {
+                id: Date.now().toString(),
+                timestamp: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+                schoolName: schoolName,
+                name: studentName,
+                className: studentClass,
+                subject: subject,
+                teacher: teacher,
+                answers: { ...currentAnswers },
+                aspectScores: aspectScores,
+                totalScore: totalScore,
+                percentage: percentage,
+                reflections: {
+                    liked: document.getElementById('ref-1').value.trim(),
+                    suggestion: document.getElementById('ref-2').value.trim()
+                }
+            };
+
+            const existingData = getStoredResponses();
+            existingData.unshift(newEntry);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
+            localStorage.setItem('suaramurid_sd_last_school', schoolName);
+
+            updateBadgeCount();
+
+            // Kirim ke Google Sheets jika terhubung
+            const gsheetUrl = getGSheetUrl();
+            if (gsheetUrl) {
+                sendToGSheet(gsheetUrl, newEntry);
+            }
+
+            showToast('Yeay! Ceritamu berhasil dikirim! 🎉', 'success');
+            showThankYouScreen(newEntry);
+        }
+
+        function showThankYouScreen(entry) {
+            document.getElementById('survey-form').classList.add('hidden');
+            const thankYouEl = document.getElementById('thank-you-screen');
+            thankYouEl.classList.remove('hidden');
+
+            const cat = getCategoryInfo(entry.percentage);
+            document.getElementById('summary-student-info').textContent = `${entry.name} (${entry.className} - ${entry.schoolName}) • ${entry.subject}`;
+            document.getElementById('summary-score').textContent = entry.totalScore;
+            document.getElementById('summary-percent').textContent = entry.percentage;
+            
+            const badge = document.getElementById('summary-badge');
+            badge.textContent = cat.fullLabel;
+            badge.className = `inline-block px-3.5 py-1.5 rounded-full text-xs font-extrabold ${cat.badgeClass}`;
+
+            const aspectsDiv = document.getElementById('summary-aspects');
+            aspectsDiv.innerHTML = ASPECTS.map(asp => {
+                const avg = entry.aspectScores[asp.id].toFixed(2);
+                const pct = Math.round((entry.aspectScores[asp.id] / 4) * 100);
+                return `
+                    <div>
+                        <div class="flex justify-between font-bold text-slate-700 mb-1">
+                            <span>${asp.emoji} ${asp.title}</span>
+                            <span>${pct}%</span>
+                        </div>
+                        <div class="w-full bg-white h-2 rounded-full overflow-hidden border border-sky-100">
+                            <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${asp.color}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetStudentForm() {
+            const savedSchool = document.getElementById('input-school').value.trim() || localStorage.getItem('suaramurid_sd_last_school') || '';
+            currentAnswers = {};
+            document.getElementById('survey-form').reset();
+            document.getElementById('input-school').value = savedSchool;
+            document.getElementById('input-class').value = '';
+            renderIdentitySelectors();
+            renderQuestions();
+            updateProgress();
+
+            document.getElementById('thank-you-screen').classList.add('hidden');
+            document.getElementById('survey-form').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 7. NAVIGASI TAB UTAMA & SUB-TAB
+        function switchTab(tabName) {
+            const btnStudent = document.getElementById('tab-student');
+            const btnTeacher = document.getElementById('tab-teacher');
+            const viewStudent = document.getElementById('view-student');
+            const viewTeacher = document.getElementById('view-teacher');
+
+            if (tabName === 'student') {
+                btnStudent.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all bg-white text-sky-700 shadow-sm';
+                btnTeacher.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all text-sky-700/70 hover:text-sky-900';
+                viewStudent.classList.remove('hidden');
+                viewTeacher.classList.add('hidden');
+            } else {
+                btnTeacher.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all bg-white text-sky-700 shadow-sm';
+                btnStudent.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all text-sky-700/70 hover:text-sky-900';
+                viewTeacher.classList.remove('hidden');
+                viewStudent.classList.add('hidden');
+                renderDashboard();
+            }
+        }
+
+        function switchSubTab(subName) {
+            const btnResp = document.getElementById('subtab-btn-responses');
+            const btnRefl = document.getElementById('subtab-btn-reflections');
+            const tabResp = document.getElementById('subtab-responses');
+            const tabRefl = document.getElementById('subtab-reflections');
+
+            if (subName === 'responses') {
+                btnResp.className = 'pb-3 text-sm font-extrabold border-b-2 border-sky-600 text-sky-700 transition-colors flex items-center gap-2 cursor-pointer';
+                btnRefl.className = 'pb-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-2 cursor-pointer';
+                tabResp.classList.remove('hidden');
+                tabRefl.classList.add('hidden');
+            } else {
+                btnRefl.className = 'pb-3 text-sm font-extrabold border-b-2 border-sky-600 text-sky-700 transition-colors flex items-center gap-2 cursor-pointer';
+                btnResp.className = 'pb-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-2 cursor-pointer';
+                tabRefl.classList.remove('hidden');
+                tabResp.classList.add('hidden');
+            }
+        }
+
+        // 8. STORAGE & DASHBOARD ANALYTICS (SKOR MAKSIMAL 40)
+        function getStoredResponses() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function updateBadgeCount() {
+            const count = getStoredResponses().length;
+            document.getElementById('badge-count').textContent = count;
+        }
+
+        function getFilteredResponses() {
+            const allData = getStoredResponses();
+            const filterClass = document.getElementById('filter-class')?.value || 'ALL';
+            if (filterClass === 'ALL') return allData;
+            return allData.filter(item => item.className === filterClass);
+        }
+
+        function renderDashboard() {
+            const data = getFilteredResponses();
+            const emptyState = document.getElementById('dashboard-empty');
+            const contentState = document.getElementById('dashboard-content');
+
+            if (data.length === 0) {
+                emptyState.classList.remove('hidden');
+                contentState.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            contentState.classList.remove('hidden');
+
+            const totalRespondents = data.length;
+            const sumScore = data.reduce((acc, item) => acc + item.totalScore, 0);
+            const avgScore = (sumScore / totalRespondents).toFixed(1);
+            const avgPercent = Math.round((avgScore / 40) * 100);
+            const cat = getCategoryInfo(avgPercent);
+
+            document.getElementById('kpi-total').textContent = totalRespondents;
+            document.getElementById('kpi-avg-score').textContent = avgScore;
+            document.getElementById('kpi-percent').textContent = `${avgPercent}%`;
+            
+            const kpiBadge = document.getElementById('kpi-category-badge');
+            kpiBadge.textContent = cat.label;
+            kpiBadge.className = `inline-block px-3 py-1 rounded-xl text-xs font-extrabold mb-1 ${cat.badgeClass}`;
+            document.getElementById('kpi-category-desc').textContent = cat.fullLabel;
+
+            const aspectAverages = ASPECTS.map(asp => {
+                const totalAsp = data.reduce((acc, item) => acc + item.aspectScores[asp.id], 0);
+                return parseFloat((totalAsp / totalRespondents).toFixed(2));
+            });
+
+            renderChart(aspectAverages);
+            renderAspectProgress(aspectAverages);
+            renderTable(data);
+            renderReflections(data);
+            preparePrintMetadata(data);
+        }
+
+        function renderChart(aspectAverages) {
+            const ctx = document.getElementById('aspectsChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ASPECTS.map(a => a.shortTitle),
+                    datasets: [{
+                        label: 'Rata-rata Bintang (Maks 4.00)',
+                        data: aspectAverages,
+                        backgroundColor: ASPECTS.map(a => a.color + 'CC'),
+                        borderColor: ASPECTS.map(a => a.color),
+                        borderWidth: 2,
+                        borderRadius: 12,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.parsed.y;
+                                    const pct = Math.round((val / 4) * 100);
+                                    return ` Skor: ${val.toFixed(2)} / 4.00 (${pct}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 4,
+                            ticks: { stepSize: 1, font: { family: 'Nunito', size: 12, weight: 'bold' } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Nunito', size: 12, weight: 'bold' }, color: '#334155' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderAspectProgress(aspectAverages) {
+            const container = document.getElementById('aspect-progress-list');
+            container.innerHTML = ASPECTS.map((asp, idx) => {
+                const val = aspectAverages[idx];
+                const pct = Math.round((val / 4) * 100);
+                return `
+                    <div>
+                        <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                            <span class="font-bold text-slate-700">${asp.emoji} ${asp.title}</span>
+                            <span class="font-extrabold text-slate-900">${val.toFixed(2)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${asp.color}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('responses-table-body');
+            tbody.innerHTML = data.map((item, idx) => {
+                const cat = getCategoryInfo(item.percentage);
+                return `
+                    <tr class="hover:bg-sky-50/50 transition-colors">
+                        <td class="py-3.5 px-4 text-slate-500 font-bold">${idx + 1}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-extrabold text-slate-800">${escapeHTML(item.name)}</div>
+                            <div class="text-xs text-slate-500 font-semibold">${escapeHTML(item.schoolName || '-')}</div>
+                            <div class="text-xs text-slate-400">${item.timestamp}</div>
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-sky-700">${escapeHTML(item.className)}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${escapeHTML(item.subject)}</div>
+                            <div class="text-xs text-slate-500">${escapeHTML(item.teacher)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-heading font-bold text-amber-500 text-base">⭐ ${item.totalScore}</td>
+                        <td class="py-3.5 px-4 text-center font-extrabold text-emerald-600">${item.percentage}%</td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold ${cat.badgeClass}">
+                                ${cat.label}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderReflections(data) {
+            const grid = document.getElementById('reflections-grid');
+            grid.innerHTML = data.map(item => {
+                const r1 = item.reflections?.liked || '-';
+                const r2 = item.reflections?.suggestion || '-';
+
+                return `
+                    <div class="bg-white rounded-3xl p-5 border-2 border-sky-100 shadow-sm flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-900 text-sm">${escapeHTML(item.name)} <span class="text-sky-600">• ${escapeHTML(item.className)}</span></h4>
+                                    <p class="text-xs text-slate-500 font-semibold">${escapeHTML(item.schoolName || '-')} &bull; ${escapeHTML(item.subject)} (${escapeHTML(item.teacher)})</p>
+                                </div>
+                                <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold">
+                                    ⭐ ${item.totalScore}/40
+                                </span>
+                            </div>
+
+                            <div class="space-y-3 text-xs sm:text-sm">
+                                <div>
+                                    <span class="block text-xs font-extrabold text-sky-700 uppercase tracking-wider mb-1">🌟 Kegiatan Paling Disukai:</span>
+                                    <p class="text-slate-700 bg-sky-50/70 p-3 rounded-2xl font-semibold">${escapeHTML(r1)}</p>
+                                </div>
+                                <div>
+                                    <span class="block text-xs font-extrabold text-orange-700 uppercase tracking-wider mb-1">💌 Pesan & Harapan untuk Guru:</span>
+                                    <p class="text-slate-700 bg-orange-50/70 p-3 rounded-2xl font-semibold">${escapeHTML(r2)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 9. DATA CONTOH SD, EKSPOR CSV & HAPUS DATA
+        function loadDemoData() {
+            const demoSamples = [
+                {
+                    id: 'demo-sd-1',
+                    timestamp: '1 Des 2026, 09:10',
+                    schoolName: 'SDN 01 Nusantara',
+                    name: 'Nayla',
+                    className: 'Kelas 4 SD',
+                    subject: 'IPAS',
+                    teacher: 'Ibu Siti',
+                    answers: { q1:4, q2:4, q3:4, q4:4, q5:4, q6:4, q7:4, q8:4, q9:4, q10:4 },
+                    aspectScores: { aspek1: 4.0, aspek2: 4.0, aspek3: 4.0, aspek4: 4.0 },
+                    totalScore: 40,
+                    percentage: 100,
+                    reflections: {
+                        liked: '🎨 Menggambar / Praktik, 🎮 Main Game / Kuis. Seru banget pas menanam kacang hijau di gelas!',
+                        suggestion: '❤️ Terima kasih Ibu/Bapak Guru! Besok kita praktik lagi ya Bu!'
+                    }
+                },
+                {
+                    id: 'demo-sd-2',
+                    timestamp: '1 Des 2026, 09:14',
+                    schoolName: 'SDN 01 Nusantara',
+                    name: 'Arka',
+                    className: 'Kelas 3 SD',
+                    subject: 'Matematika',
+                    teacher: 'Pak Budi',
+                    answers: { q1:4, q2:3, q3:4, q4:4, q5:4, q6:4, q7:3, q8:3, q9:4, q10:4 },
+                    aspectScores: { aspek1: 3.67, aspek2: 4.0, aspek3: 3.33, aspek4: 4.0 },
+                    totalScore: 37,
+                    percentage: 93,
+                    reflections: {
+                        liked: '🎮 Main Game / Kuis tebak perkalian di papan tulis.',
+                        suggestion: '🌟 Sering main kuis seru sebelum pulang sekolah Pak!'
+                    }
+                },
+                {
+                    id: 'demo-sd-3',
+                    timestamp: '1 Des 2026, 09:18',
+                    schoolName: 'SDN 01 Nusantara',
+                    name: 'Murid Hebat (Rahasia)',
+                    className: 'Kelas 5 SD',
+                    subject: 'Bahasa Indonesia',
+                    teacher: 'Ibu Siti',
+                    answers: { q1:3, q2:3, q3:4, q4:3, q5:3, q6:3, q7:3, q8:2, q9:3, q10:3 },
+                    aspectScores: { aspek1: 3.33, aspek2: 3.0, aspek3: 2.67, aspek4: 3.0 },
+                    totalScore: 30,
+                    percentage: 75,
+                    reflections: {
+                        liked: '🎬 Nonton Video cerita rakyat.',
+                        suggestion: '🌳 Belajar di luar kelas membaca cerita di taman sekolah.'
+                    }
+                },
+                {
+                    id: 'demo-sd-4',
+                    timestamp: '1 Des 2026, 09:22',
+                    schoolName: 'SDN 01 Nusantara',
+                    name: 'Keisha',
+                    className: 'Kelas 2 SD',
+                    subject: 'Seni Budaya',
+                    teacher: 'Ibu Rina',
+                    answers: { q1:4, q2:4, q3:4, q4:4, q5:4, q6:4, q7:4, q8:4, q9:4, q10:4 },
+                    aspectScores: { aspek1: 4.0, aspek2: 4.0, aspek3: 4.0, aspek4: 4.0 },
+                    totalScore: 40,
+                    percentage: 100,
+                    reflections: {
+                        liked: '🎵 Bernyanyi Bersama, 🎨 Menggambar / Praktik mewarnai kupu-kupu.',
+                        suggestion: '❤️ Terima kasih Ibu/Bapak Guru!'
+                    }
+                },
+                {
+                    id: 'demo-sd-5',
+                    timestamp: '1 Des 2026, 09:25',
+                    schoolName: 'SDN 01 Nusantara',
+                    name: 'Fajar',
+                    className: 'Kelas 6 SD',
+                    subject: 'Matematika',
+                    teacher: 'Pak Budi',
+                    answers: { q1:3, q2:2, q3:3, q4:3, q5:3, q6:3, q7:3, q8:2, q9:3, q10:3 },
+                    aspectScores: { aspek1: 2.67, aspek2: 3.0, aspek3: 2.67, aspek4: 3.0 },
+                    totalScore: 28,
+                    percentage: 70,
+                    reflections: {
+                        liked: '🤝 Kerja Kelompok mengerjakan soal cerita.',
+                        suggestion: 'Kalau menjelaskan soal pecahan pelan-pelan ya Pak supaya aku makin paham.'
+                    }
+                }
+            ];
+
+            const current = getStoredResponses();
+            const merged = [...demoSamples, ...current];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            
+            updateBadgeCount();
+            renderDashboard();
+            showToast('5 Data contoh anak SD berhasil dimuat! 🌟', 'success');
+        }
+
+        function exportToCSV() {
+            const data = getFilteredResponses();
+            if (data.length === 0) {
+                showToast('Belum ada data untuk diunduh.', 'error');
+                return;
+            }
+
+            const headers = [
+                'No', 'Waktu Isi', 'Nama Sekolah', 'Nama Panggilan', 'Kelas', 'Mata Pelajaran', 'Nama Guru',
+                'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10',
+                'Rata2 Suasana Seru', 'Rata2 Mudah Dimengerti', 'Rata2 Bermain & Praktik', 'Rata2 Semangat & Pujian',
+                'Total Bintang (40)', 'Persentase (%)', 'Kategori Perasaan',
+                'Kegiatan Paling Disukai', 'Pesan & Harapan untuk Guru'
+            ];
+
+            const rows = data.map((item, index) => {
+                const cat = getCategoryInfo(item.percentage);
+                const qVals = Array.from({ length: 10 }, (_, i) => item.answers[`q${i + 1}`] || 0);
+                return [
+                    index + 1,
+                    item.timestamp,
+                    item.schoolName || '-',
+                    item.name,
+                    item.className,
+                    item.subject,
+                    item.teacher,
+                    ...qVals,
+                    item.aspectScores.aspek1.toFixed(2),
+                    item.aspectScores.aspek2.toFixed(2),
+                    item.aspectScores.aspek3.toFixed(2),
+                    item.aspectScores.aspek4.toFixed(2),
+                    item.totalScore,
+                    item.percentage,
+                    cat.fullLabel,
+                    item.reflections?.liked || '',
+                    item.reflections?.suggestion || ''
+                ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Rekap_SuaraMurid_SD_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File Excel (CSV) berhasil diunduh! 📥', 'success');
+        }
+
+        // =========================================================
+        // 10. INTEGRASI GOOGLE SHEETS (SINKRONISASI ANTAR PERANGKAT)
+        // =========================================================
+        function getGSheetUrl() {
+            return localStorage.getItem(GSHEET_URL_KEY) || DEFAULT_GSHEET_URL || '';
+        }
+
+        function updateGSheetUI() {
+            const url = getGSheetUrl();
+            const studentBadge = document.getElementById('student-sync-badge');
+            const teacherStatus = document.getElementById('teacher-sync-status');
+            const btnSyncNow = document.getElementById('btn-sync-now');
+            const modalStatus = document.getElementById('gsheet-modal-status');
+            const urlInput = document.getElementById('gsheet-url-input');
+
+            if (url) {
+                studentBadge.classList.remove('hidden');
+                teacherStatus.textContent = '☁️ Terhubung Google Sheets';
+                teacherStatus.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+                btnSyncNow.classList.remove('hidden');
+                if (modalStatus) modalStatus.textContent = 'Status: ✅ Terhubung ke Google Sheets';
+                if (urlInput) urlInput.value = url;
+            } else {
+                studentBadge.classList.add('hidden');
+                teacherStatus.textContent = '💾 Penyimpanan Lokal';
+                teacherStatus.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600';
+                btnSyncNow.classList.add('hidden');
+                if (modalStatus) modalStatus.textContent = 'Status: Belum terhubung (Mode Lokal)';
+                if (urlInput) urlInput.value = '';
+            }
+        }
+
+        function openGSheetModal() {
+            updateGSheetUI();
+            const modal = document.getElementById('gsheet-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGSheetModal() {
+            const modal = document.getElementById('gsheet-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveGSheetUrl() {
+            const url = document.getElementById('gsheet-url-input').value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('Masukkan URL Web App Google Apps Script yang valid!', 'error');
+                return;
+            }
+            localStorage.setItem(GSHEET_URL_KEY, url);
+            updateGSheetUI();
+            closeGSheetModal();
+            showToast('Berhasil terhubung ke Google Sheets! ☁️', 'success');
+            syncFromGSheet(true);
+        }
+
+        function disconnectGSheet() {
+            localStorage.removeItem(GSHEET_URL_KEY);
+            updateGSheetUI();
+            showToast('Koneksi Google Sheets diputuskan.', 'success');
+        }
+
+        function copyAppsScript() {
+            const code = document.getElementById('apps-script-code').textContent;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = code;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Kode Apps Script berhasil disalin! 📋', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin otomatis, silakan blok dan salin manual.', 'error');
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        async function sendToGSheet(url, entry) {
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(entry)
+                });
+            } catch (err) {
+                console.error('Gagal mengirim ke Google Sheets:', err);
+            }
+        }
+
+        async function syncFromGSheet(showFeedback = true) {
+            const url = getGSheetUrl();
+            if (!url) return;
+
+            try {
+                if (showFeedback) showToast('Menarik data terbaru dari Google Sheets...', 'success');
+                const response = await fetch(url);
+                const cloudData = await response.json();
+
+                if (Array.isArray(cloudData)) {
+                    const localData = getStoredResponses();
+                    const mapById = new Map();
+                    localData.forEach(item => mapById.set(item.id, item));
+                    cloudData.forEach(item => {
+                        if (item && item.id) mapById.set(item.id, item);
+                    });
+
+                    const merged = Array.from(mapById.values()).sort((a, b) => Number(b.id) - Number(a.id));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+                    updateBadgeCount();
+                    renderDashboard();
+                    if (showFeedback) showToast(`Sinkronisasi selesai! Total ${merged.length} data murid. ☁️`, 'success');
+                }
+            } catch (err) {
+                if (showFeedback) showToast('Gagal menarik data. Pastikan akses Apps Script diatur ke "Siapa saja (Anyone)".', 'error');
+            }
+        }
+
+        // =========================================================
+        // 11. LAPORAN RESMI SIAP UNDUH & CETAK PDF
+        // =========================================================
+        function preparePrintMetadata(data) {
+            const schools = [...new Set(data.map(d => d.schoolName).filter(Boolean))].join(', ') || '-';
+            const teachers = [...new Set(data.map(d => d.teacher))].join(', ') || '-';
+            const classes = [...new Set(data.map(d => d.className))].join(', ') || '-';
+            const subjects = [...new Set(data.map(d => d.subject))].join(', ') || '-';
+            const todayStr = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+
+            document.getElementById('print-date-text').textContent = todayStr;
+            document.getElementById('print-meta-school').textContent = schools;
+            document.getElementById('print-meta-teacher').textContent = teachers;
+            document.getElementById('print-meta-class').textContent = classes;
+            document.getElementById('print-meta-subject').textContent = subjects;
+            document.getElementById('print-sig-date').textContent = `Dicetak pada ${todayStr}`;
+            document.getElementById('print-sig-name').textContent = `( ${teachers} )`;
+
+            const reflList = document.getElementById('print-reflections-list');
+            reflList.innerHTML = data.map((d, i) => `
+                <div class="border-b border-slate-100 pb-1.5">
+                    <strong>${i + 1}. ${escapeHTML(d.name)} (${escapeHTML(d.className)} - ${escapeHTML(d.subject)}):</strong>
+                    Disukai: <em>${escapeHTML(d.reflections?.liked || '-')}</em> |
+                    Pesan: <em>${escapeHTML(d.reflections?.suggestion || '-')}</em>
+                </div>
+            `).join('');
+        }
+
+        function printReportPDF() {
+            const data = getFilteredResponses();
+            if (data.length === 0) {
+                showToast('Belum ada data untuk dicetak.', 'error');
+                return;
+            }
+            preparePrintMetadata(data);
+            window.print();
+        }
+
+        function downloadStandaloneReport() {
+            const data = getFilteredResponses();
+            if (data.length === 0) {
+                showToast('Belum ada data untuk dibuatkan laporan.', 'error');
+                return;
+            }
+
+            const totalRespondents = data.length;
+            const sumScore = data.reduce((acc, item) => acc + item.totalScore, 0);
+            const avgScore = (sumScore / totalRespondents).toFixed(1);
+            const avgPercent = Math.round((avgScore / 40) * 100);
+            const cat = getCategoryInfo(avgPercent);
+            const schools = [...new Set(data.map(d => d.schoolName).filter(Boolean))].join(', ') || '-';
+            const teachers = [...new Set(data.map(d => d.teacher))].join(', ');
+            const classes = [...new Set(data.map(d => d.className))].join(', ');
+            const subjects = [...new Set(data.map(d => d.subject))].join(', ');
+            const todayStr = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+
+            const aspectRows = ASPECTS.map(asp => {
+                const totalAsp = data.reduce((acc, item) => acc + item.aspectScores[asp.id], 0);
+                const avg = (totalAsp / totalRespondents).toFixed(2);
+                const pct = Math.round((avg / 4) * 100);
+                return `<tr>
+                    <td style="padding:10px;border:1px solid #cbd5e1;">${asp.title}</td>
+                    <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;font-weight:bold;">${avg} / 4.00</td>
+                    <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;font-weight:bold;">${pct}%</td>
+                </tr>`;
+            }).join('');
+
+            const studentRows = data.map((item, idx) => {
+                const c = getCategoryInfo(item.percentage);
+                return `<tr>
+                    <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${escapeHTML(item.name)}<br><small style="color:#64748b;">${escapeHTML(item.schoolName || '-')}</small></td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${escapeHTML(item.className)}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${escapeHTML(item.subject)}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;font-weight:bold;">${item.totalScore} / 40 (${item.percentage}%)</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${c.label}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;font-size:12px;">
+                        <strong>Suka:</strong> ${escapeHTML(item.reflections?.liked || '-')}<br>
+                        <strong>Pesan:</strong> ${escapeHTML(item.reflections?.suggestion || '-')}
+                    </td>
+                </tr>`;
+            }).join('');
+
+            const reportHTML = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Laporan Evaluasi Pembelajaran SD - ${todayStr}</title>
+<style>
+  body { font-family: Arial, sans-serif; color: #1e293b; margin: 32px; line-height: 1.5; }
+  .header { border-bottom: 3px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; }
+  .header h1 { margin: 0; font-size: 20px; color: #0f172a; }
+  .header p { margin: 4px 0 0; font-size: 13px; color: #475569; }
+  .meta-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 8px; margin-bottom: 20px; font-size: 13px; }
+  .kpi-grid { display: flex; gap: 12px; margin-bottom: 22px; }
+  .kpi { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center; background: #f0f9ff; }
+  .kpi .val { font-size: 22px; font-weight: bold; color: #0369a1; margin: 4px 0; }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; color: #475569; font-weight: bold; }
+  h2 { font-size: 15px; color: #0f172a; border-left: 4px solid #0284c7; padding-left: 10px; margin-top: 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th { background: #e0f2fe; color: #0c4a6e; padding: 10px; border: 1px solid #cbd5e1; text-align: left; }
+  .sig { margin-top: 48px; display: flex; justify-content: flex-end; }
+  .sig-box { text-align: center; width: 240px; font-size: 13px; }
+  .no-print { margin-bottom: 20px; padding: 10px 16px; background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  @media print { .no-print { display: none; } body { margin: 15px; } }
+</style>
+</head>
+<body>
+  <button class="no-print" onclick="window.print()">🖨️ Cetak Laporan / Simpan sebagai PDF</button>
+  <div class="header">
+    <h1>LAPORAN HASIL ANGKET KEPUASAN & SEMANGAT BELAJAR MURID SD</h1>
+    <p>Instrumen Refleksi Proses Pembelajaran Ramah Anak &bull; Dicetak pada ${todayStr}</p>
+  </div>
+  <div class="meta-box">
+    <strong>Nama Sekolah:</strong> ${escapeHTML(schools)} &nbsp;|&nbsp;
+    <strong>Nama Guru:</strong> ${escapeHTML(teachers)} &nbsp;|&nbsp;
+    <strong>Kelas:</strong> ${escapeHTML(classes)} &nbsp;|&nbsp;
+    <strong>Mata Pelajaran:</strong> ${escapeHTML(subjects)}
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Jumlah Responden</div><div class="val">${totalRespondents} Murid</div></div>
+    <div class="kpi"><div class="lbl">Rata-rata Bintang</div><div class="val">${avgScore} / 40</div></div>
+    <div class="kpi"><div class="lbl">Indeks Semangat</div><div class="val">${avgPercent}%</div></div>
+    <div class="kpi"><div class="lbl">Predikat Suasana</div><div class="val" style="font-size:16px;">${cat.fullLabel}</div></div>
+  </div>
+  <h2>A. Rekapitulasi Capaian per Aspek Pembelajaran</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Aspek Penilaian</th>
+        <th style="text-align:center;">Skor Rata-rata</th>
+        <th style="text-align:center;">Persentase</th>
+      </tr>
+    </thead>
+    <tbody>${aspectRows}</tbody>
+  </table>
+  <h2>B. Rincian Jawaban & Suara Refleksi Murid</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align:center;width:36px;">No</th>
+        <th>Nama Murid</th>
+        <th>Kelas</th>
+        <th>Pelajaran</th>
+        <th style="text-align:center;">Skor</th>
+        <th>Kategori</th>
+        <th>Cerita & Pesan Anak</th>
+      </tr>
+    </thead>
+    <tbody>${studentRows}</tbody>
+  </table>
+  <div class="sig">
+    <div class="sig-box">
+      <p>Mengetahui,<br><strong>Guru Kelas / Mata Pelajaran</strong></p>
+      <div style="height:64px;"></div>
+      <p><strong><u>${escapeHTML(teachers)}</u></strong></p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+            const blob = new Blob([reportHTML], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Laporan_Evaluasi_Belajar_SD_${new Date().toISOString().slice(0,10)}.html`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File Laporan Resmi siap unduh berhasil disimpan! 📄', 'success');
+        }
+
+        function confirmClearData() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('modal-confirm-btn').onclick = () => {
+                localStorage.removeItem(STORAGE_KEY);
+                updateBadgeCount();
+                renderDashboard();
+                closeConfirmModal();
+                showToast('Semua data telah dihapus.', 'success');
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 10. HELPER: TOAST NOTIFICATION & XSS ESCAPE
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const isSuccess = type === 'success';
+            const bgClass = isSuccess ? 'bg-sky-900 text-white border-2 border-sky-400' : 'bg-rose-600 text-white border-2 border-rose-300';
+            const emoji = isSuccess ? '🌟' : '⚠️';
+
+            toast.className = `${bgClass} px-4 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-bold pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <span class="text-lg shrink-0">${emoji}</span>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+    </script>
+</body>
+</html>
